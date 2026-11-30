@@ -50,14 +50,15 @@ import UIKit
         self.separatorLine.frame = CGRect(x: self.conversationName.frame.minX, y: self.contentView.frame.height-0.5, width: self.contentView.frame.width-self.conversationName.frame.minX, height: 0.5)
     }
     
-    func refresh(message: ChatMessage,info: ChatUserProfileProtocol,keyword: String) {
+    /// - Parameter placeHolder: Overrides the avatar placeholder, e.g. the group placeholder when `info` describes a conversation.
+    func refresh(message: ChatMessage,info: ChatUserProfileProtocol,keyword: String,placeHolder: UIImage? = nil) {
         var nickName = info.nickname.isEmpty ? info.id:info.nickname
         if !info.remark.isEmpty {
             nickName = info.remark
         }
         self.conversationName.text = nickName
         self.messageContent.attributedText = self.highlightKeywords(keyword: keyword, in: message.showType)
-        self.avatar.image(with: info.avatarURL, placeHolder:Appearance.conversation.singlePlaceHolder)
+        self.avatar.image(with: info.avatarURL, placeHolder:placeHolder ?? Appearance.conversation.singlePlaceHolder)
     }
     
     func highlightKeywords(keyword: String, in string: String) -> NSAttributedString {

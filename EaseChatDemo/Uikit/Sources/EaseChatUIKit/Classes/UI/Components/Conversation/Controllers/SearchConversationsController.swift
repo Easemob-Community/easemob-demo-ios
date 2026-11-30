@@ -274,6 +274,28 @@ import UIKit
         ControllerStack.toDestination(vc: vc)
     }
     
+    /// Display profile for a message row in the conversation search page.
+    /// Message search lists messages across conversations, so the row must show the conversation's
+    /// avatar and nickname (the peer or group), not the message sender's.
+    /// - Parameter message: The matched message.
+    /// - Returns: The conversation profile, falling back to the peer/group profile or the raw id.
+    private func conversationProfile(for message: ChatMessage) -> ChatUserProfileProtocol {
+        let id = message.conversationId
+        if let conversation = ChatClient.shared().chatManager?.getConversationWithConvId(id),
+           let profile = ChatUIKitContext.shared?.conversationProfile(conversation: conversation) {
+            return profile
+        }
+        let fallback = message.chatType == .groupChat
+            ? ChatUIKitContext.shared?.groupProfile(id: id)
+            : ChatUIKitContext.shared?.userProfile(id: id)
+        if let fallback = fallback {
+            return fallback
+        }
+        let profile = ChatUserProfile()
+        profile.id = id
+        return profile
+    }
+
     private func showMoreContacts() {
         let vc = ContactSearchResultController(headerStyle: .contact) { [weak self] profile in
             guard let self = self else { return }
@@ -382,9 +404,10 @@ extension SearchConversationsController: UITableViewDelegate,UITableViewDataSour
             if cell == nil {
                 cell = SearchHistoryMessageCell(style: .default, reuseIdentifier: "EaseUIKit_SearchHistoryMessageCell")
             }
-            if let item = self.searchMessages[safe: indexPath.row],let info = item.user {
-                info.remark = ChatUIKitContext.shared?.userProfile(id: item.from)?.remark ?? ""
-                cell?.refresh(message: item, info: info, keyword: self.searchText)
+            if let item = self.searchMessages[safe: indexPath.row] {
+                let info = self.conversationProfile(for: item)
+                let placeHolder = item.chatType == .groupChat ? Appearance.conversation.groupPlaceHolder : Appearance.conversation.singlePlaceHolder
+                cell?.refresh(message: item, info: info, keyword: self.searchText, placeHolder: placeHolder)
             }
             cell?.selectionStyle = .none
             cell?.backgroundColor = .clear

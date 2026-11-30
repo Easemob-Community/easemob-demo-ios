@@ -30,7 +30,20 @@ class MineMessageEntity: MessageEntity {
             return .zero
         }
     }
-        
+    /// 通话邀请文案（EaseCallUIKit 的 CallResource 本地化）
+    /// - Parameter callType: 通话类型
+    /// - Returns: 邀请文案
+    private func callInviteText(with callType: EaseCallUIKit.CallType?) -> String {
+        switch callType {
+        case .singleVideo:
+            return "invite_info_video".call.localize
+        case .groupCall:
+            return "group_invite_info".call.localize
+        default:
+            return "invite_info_audio".call.localize
+        }
+    }
+
     open override func convertTextAttribute() -> NSAttributedString? {
         if self.message.messageId.isEmpty {
             return nil
@@ -104,10 +117,15 @@ class MineMessageEntity: MessageEntity {
                 result = result.replacingOccurrences(of: key, with: value)
             }
             if self.message.mention.isEmpty {
-                if let callTypeValue = self.message.ext?[kCallType] as? UInt,let endReasonValue = self.message.ext?[kCallEndReason] as? UInt {
+                if self.message.ext?[kMsgType] as? String == kMsgTypeValue,let callTypeValue = self.message.ext?[kCallType] as? UInt {
                     let timeLength = self.message.ext?[kCallDuration] as? Int ?? 0
                     let callType = EaseCallUIKit.CallType(rawValue: callTypeValue)
-                    let endReason = EaseCallUIKit.CallEndReason(rawValue: endReasonValue)
+                    let endReasonValue = self.message.ext?[kCallEndReason] as? UInt
+                    // CallKit 收到邀请时就会提前把 call_end_reason 写入消息 ext（兜底为 remoteCancel），
+                    // 因此不能仅凭 ext 里有 call_end_reason 就渲染"对方已取消"；呼叫仍在进行时
+                    // （振铃存放在 receivedCalls，接通后存放在 callInfo）应显示邀请文案。
+                    let callId = self.message.ext?[kCallId] as? String ?? ""
+                    let callStillActive = (CallKitManager.shared.callInfo?.callId == callId && CallKitManager.shared.callInfo?.state != .idle) || CallKitManager.shared.receivedCalls[callId] != nil
                     var callImageColor = UIColor.white
                     if self.message.direction == .send {
                         callImageColor = EaseChatUIKit.Theme.style == .dark ? UIColor.theme.neutralColor2:UIColor.theme.neutralColor95
@@ -124,48 +142,53 @@ class MineMessageEntity: MessageEntity {
                     }
                     result = "The call end ".localized()
                     var showTime = ""
-                    switch endReason {
-                    case .hangup:
-                        if self.message.chatType == .chat {
-                            result = "and the call duration is ".localized()
-                            if timeLength > 0 {
-                                let hours = UInt(timeLength / 3600)
-                                let minutes = UInt((timeLength % 3600) / 60)
-                                let seconds = UInt(ceilf(Float(timeLength % 60)))
-                                
-                                // 使用 String(format:) 来确保两位数格式，不足两位前面补0
-                                showTime = String(format: "%02d:%02d:%02d", hours, minutes, seconds)
+                    if callStillActive || endReasonValue == nil {
+                        // 呼叫进行中或尚无结束原因时显示邀请文案（对端来自其他端时正文可能是"[通话邀请]"）
+                        result = self.callInviteText(with: callType)
+                    } else {
+                        switch EaseCallUIKit.CallEndReason(rawValue: endReasonValue ?? 0) {
+                        case .hangup:
+                            if self.message.chatType == .chat {
+                                result = "and the call duration is ".localized()
+                                if timeLength > 0 {
+                                    let hours = UInt(timeLength / 3600)
+                                    let minutes = UInt((timeLength % 3600) / 60)
+                                    let seconds = UInt(ceilf(Float(timeLength % 60)))
+
+                                    // 使用 String(format:) 来确保两位数格式，不足两位前面补0
+                                    showTime = String(format: "%02d:%02d:%02d", hours, minutes, seconds)
+                                }
                             }
+                        case .busy:
+                            result = "The other party busy".localized()
+                            showTime = ""
+                        case .refuse:
+                            result = "Refused ".localized()
+                            showTime = ""
+                        case .remoteRefuse:
+                            result = "The other party refused ".localized()
+                            showTime = ""
+                        case .cancel:
+                            result = "The call was canceled".localized()
+                            showTime = ""
+                        case .remoteCancel:
+                            result = "The other party canceled the call".localized()
+                            showTime = ""
+                        case .noResponse:
+                            result = "No response".localized()
+                            showTime = ""
+                        case .remoteNoResponse:
+                            result = "The other party no response".localized()
+                            showTime = ""
+                        case .abnormalEnd:
+                            result = "The call was ended abnormally".localized()
+                            showTime = ""
+                        case .handleOnOtherDevice:
+                            result = "The call was handled on other device".localized()
+                            showTime = ""
+                        default:
+                            break
                         }
-                    case .busy:
-                        result = "The other party busy".localized()
-                        showTime = ""
-                    case .refuse:
-                        result = "Refused ".localized()
-                        showTime = ""
-                    case .remoteRefuse:
-                        result = "The other party refused ".localized()
-                        showTime = ""
-                    case .cancel:
-                        result = "The call was canceled".localized()
-                        showTime = ""
-                    case .remoteCancel:
-                        result = "The other party canceled the call".localized()
-                        showTime = ""
-                    case .noResponse:
-                        result = "No response".localized()
-                        showTime = ""
-                    case .remoteNoResponse:
-                        result = "The other party no response".localized()
-                        showTime = ""
-                    case .abnormalEnd:
-                        result = "The call was ended abnormally".localized()
-                        showTime = ""
-                    case .handleOnOtherDevice:
-                        result = "The call was handled on other device".localized()
-                        showTime = ""
-                    default:
-                        break
                     }
                     let showResult = result+showTime
                     if self.message.direction == .send {
