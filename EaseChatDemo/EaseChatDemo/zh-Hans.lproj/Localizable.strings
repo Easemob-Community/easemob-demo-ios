@@ -135,7 +135,7 @@
 "Group disbanded" = "群组已解散";
 "Save Image" = "保存图片";
 "View Original Image" = "查看原图";
-"Show Large Image" = "展示大图";
+"Show Large Image" = "查看大图";
 "Failed to load image." = "图片加载失败";
 "Failed to load the original image." = "图片加载失败";
 "Failed to save image." = "保存图片失败";
@@ -148,7 +148,7 @@
 "style1" = "样式1";
 "style2" = "样式2";
 "style_preview" = "样式预览";
-"fraud_alert" = "请勿轻信转账、汇款、中奖等信息，谨慎接听陌生来电，谨防诈骗。发现可疑情况请立即举报。";
+"fraud_alert" = "请勿轻信转账、汇款、中奖等信息，谨慎接听陌生来电，谨防诈骗。发现可疑情况请 ";
 "fraud_alert_title" = "本 Demo 仅供体验 | 数据每日 00:00 清除";
 "fraud_alert_close" = "关闭警示";
 "Click report" = "点我举报";

@@ -17,16 +17,19 @@ import UIKit
     /// Action button click callback
     public var operationClosure: ((MessageMultiSelectedBottomBarOperation) -> Void)?
     
-    private let trashIcon = UIImage(chatNamed: "trash")
+    /// 统一图标显示尺寸，避免不同素材原始尺寸不一致导致两个按钮图片看起来不一样大
+    private static let iconSide: CGFloat = 28
     
-    private let forwardIcon = UIImage(chatNamed: "message_select_bottom_forward")
+    private let trashIcon = UIImage(chatNamed: "trash")?.normalizedIcon(MessageMultiSelectedBottomBar.iconSide)
+    
+    private let forwardIcon = UIImage(chatNamed: "message_select_bottom_forward")?.normalizedIcon(MessageMultiSelectedBottomBar.iconSide)
     
     public private(set) lazy var trash: UIButton = {
         UIButton(type: .custom).frame(CGRect(x: 12, y: 4, width: 36, height: 36)).backgroundColor(.clear).cornerRadius(.large).addTargetFor(self, action: #selector(removeAction), for: .touchUpInside)
     }()
     
     public private(set) lazy var forward: UIButton = {
-        UIButton(type: .custom).frame(CGRect(x: self.frame.width-48, y: 2, width: 36, height: 36)).backgroundColor(.clear).cornerRadius(.large).addTargetFor(self, action: #selector(forwardAction), for: .touchUpInside)
+        UIButton(type: .custom).frame(CGRect(x: self.frame.width-48, y: 4, width: 36, height: 36)).backgroundColor(.clear).cornerRadius(.large).addTargetFor(self, action: #selector(forwardAction), for: .touchUpInside)
     }()
     
     public private(set) lazy var separatorLine: UIView = {
@@ -68,5 +71,18 @@ extension MessageMultiSelectedBottomBar: ThemeSwitchProtocol {
         self.forward.setImage(disable_forward, for: .disabled)
         let enable_forward = self.forwardIcon?.withTintColor(style == .dark ? UIColor.theme.primaryDarkColor:UIColor.theme.primaryLightColor)
         self.forward.setImage(enable_forward, for: .normal)
+    }
+}
+
+private extension UIImage {
+    /// 把任意尺寸的图标重绘为固定边长的点阵图，保证不同素材显示大小一致
+    func normalizedIcon(_ side: CGFloat) -> UIImage {
+        let size = CGSize(width: side, height: side)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = self.scale
+        let renderer = UIGraphicsImageRenderer(size: size, format: format)
+        return renderer.image { _ in
+            self.draw(in: CGRect(origin: .zero, size: size))
+        }
     }
 }
