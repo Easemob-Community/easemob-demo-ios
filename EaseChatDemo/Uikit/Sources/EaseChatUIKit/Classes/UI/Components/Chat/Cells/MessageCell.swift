@@ -385,21 +385,28 @@ let message_bubble_space = CGFloat(1)
             self.nickName.frame = CGRect(x:  Appearance.chat.contentStyle.contains(where: { $0 == .withAvatar }) ? self.avatar.frame.maxX+12:(self.editMode ? self.checkbox.frame.maxX+12:12), y: 0, width: limitBubbleWidth, height: 16)
             self.messageDate.textAlignment = .left
             self.nickName.textAlignment = .left
-            if Appearance.chat.contentStyle.contains(.withReply) {
-                self.replyContent.frame = CGRect(x:  Appearance.chat.contentStyle.contains(where: { $0 == .withAvatar }) ? self.avatar.frame.maxX+12:(self.editMode ? self.checkbox.frame.maxX+12:12), y: entity.showNickName() ? self.nickName.frame.maxY+2:0, width: entity.replySize.width, height: entity.replySize.height)
-            }
             self.bubbleWithArrow.towards = self.towards
             self.bubbleMultiCorners.towards = self.towards
+            // The bubble sits on top, the quoted message hangs below it.
+            let bubbleTop = entity.showNickName() ? self.nickName.frame.maxY+2:0
             if Appearance.chat.bubbleStyle == .withArrow {
-                self.bubbleWithArrow.frame = CGRect(x: Appearance.chat.contentStyle.contains(where: { $0 == .withAvatar }) ? self.avatar.frame.maxX+8:(self.editMode ? self.checkbox.frame.maxX+8:8), y: entity.height - 16 - entity.bottomAccessoryHeight - (Appearance.chat.contentStyle.contains(where: { $0 == .withDateAndTime }) ? 16:2) - entity.bubbleSize.height - (Appearance.chat.contentStyle.contains(where: { $0 == .withMessageThread }) ? (self.topicView.isHidden ? 0:topicHeight):0) - (Appearance.chat.contentStyle.contains(where: { $0 == .withMessageReaction }) ? reactionContentHeight:0), width: entity.bubbleSize.width+5, height: entity.bubbleSize.height+message_bubble_space*2)
+                self.bubbleWithArrow.frame = CGRect(x: Appearance.chat.contentStyle.contains(where: { $0 == .withAvatar }) ? self.avatar.frame.maxX+8:(self.editMode ? self.checkbox.frame.maxX+8:8), y: bubbleTop, width: entity.bubbleSize.width+5, height: entity.bubbleSize.height+message_bubble_space*2)
             } else {
-                self.bubbleMultiCorners.frame = CGRect(x: Appearance.chat.contentStyle.contains(where: { $0 == .withAvatar }) ? self.avatar.frame.maxX+8:(self.editMode ? self.checkbox.frame.maxX+8:8), y: entity.height - 16 - entity.bottomAccessoryHeight - (Appearance.chat.contentStyle.contains(where: { $0 == .withDateAndTime }) ? 16:2) - entity.bubbleSize.height - (Appearance.chat.contentStyle.contains(where: { $0 == .withMessageThread }) ? (self.topicView.isHidden ? 0:topicHeight):0) - (Appearance.chat.contentStyle.contains(where: { $0 == .withMessageReaction }) ? reactionContentHeight:0), width: entity.bubbleSize.width, height: entity.bubbleSize.height+message_bubble_space*2)
+                self.bubbleMultiCorners.frame = CGRect(x: Appearance.chat.contentStyle.contains(where: { $0 == .withAvatar }) ? self.avatar.frame.maxX+8:(self.editMode ? self.checkbox.frame.maxX+8:8), y: bubbleTop, width: entity.bubbleSize.width, height: entity.bubbleSize.height+message_bubble_space*2)
                 self.bubbleMultiCorners.updateBubbleCorner()
+            }
+            if Appearance.chat.contentStyle.contains(.withReply) {
+                let bubbleView = Appearance.chat.bubbleStyle == .withArrow ? self.bubbleWithArrow:self.bubbleMultiCorners
+                // Align the quote with the bubble body (the withArrow style reserves a 5pt arrow strip on the leading side).
+                let bodyInset: CGFloat = Appearance.chat.bubbleStyle == .withArrow ? 5:0
+                self.replyContent.frame = CGRect(x: bubbleView.frame.minX+bodyInset, y: bubbleView.frame.maxY+2, width: entity.replySize.width, height: entity.replySize.height)
             }
             self.status.isHidden = true
             self.status.frame = CGRect(x: Appearance.chat.contentStyle.contains(where: { $0 == .withAvatar }) ? (self.avatar.frame.maxX+entity.bubbleSize.width+4):((self.editMode ? self.checkbox.frame.maxX+12:12)+entity.bubbleSize.width+4), y: entity.height - 8 - entity.bottomAccessoryHeight - (Appearance.chat.contentStyle.contains(where: { $0 == .withDateAndTime }) ? 16:2) - 20 - (Appearance.chat.contentStyle.contains(where: { $0 == .withMessageReaction }) ? reactionContentHeight:0) - (Appearance.chat.contentStyle.contains(where: { $0 == .withMessageThread }) ? (self.topicView.isHidden ? 0:topicHeight):0), width: 20, height: 20)
             if Appearance.chat.contentStyle.contains(.withMessageThread) {
-                self.topicView.frame = CGRect(x: (Appearance.chat.bubbleStyle == .withArrow ? self.bubbleWithArrow.frame.minX:self.bubbleMultiCorners.frame.minX), y: (Appearance.chat.bubbleStyle == .withArrow ? self.bubbleWithArrow.frame.maxY:self.bubbleMultiCorners.frame.maxY)+2, width: limitBubbleWidth, height: topicHeight-2)
+                // `replyContent.isHidden` may still hold the reused cell's previous value here (refresh sets it after updateAxis), so derive visibility from the entity.
+                let anchorView: UIView = (entity.replySize.height > 0) ? self.replyContent:(Appearance.chat.bubbleStyle == .withArrow ? self.bubbleWithArrow:self.bubbleMultiCorners)
+                self.topicView.frame = CGRect(x: (Appearance.chat.bubbleStyle == .withArrow ? self.bubbleWithArrow.frame.minX:self.bubbleMultiCorners.frame.minX), y: anchorView.frame.maxY+2, width: limitBubbleWidth, height: topicHeight-2)
             }
             if Appearance.chat.contentStyle.contains(.withMessageReaction) {
                 self.reactionView.frame = CGRect(x: Appearance.chat.bubbleStyle == .withArrow ? self.bubbleWithArrow.frame.minX:self.bubbleMultiCorners.frame.minX, y: entity.height-entity.bottomAccessoryHeight-(Appearance.chat.contentStyle.contains(.withDateAndTime) ? 24:2)-(Appearance.chat.contentStyle.contains(.withMessageReaction) ? reactionContentHeight:2), width: reactionWidth+30, height: reactionContentHeight)
@@ -410,28 +417,38 @@ let message_bubble_space = CGFloat(1)
             if self.editMode {
                 self.checkbox.frame = CGRect(x: 12, y: entity.height - 14 - entity.bottomAccessoryHeight - (Appearance.chat.contentStyle.contains(where: { $0 == .withDateAndTime }) ? 16:2) - 28 - (Appearance.chat.contentStyle.contains(where: { $0 == .withMessageThread }) ? (self.topicView.isHidden ? 0:topicHeight):0) - (Appearance.chat.contentStyle.contains(where: { $0 == .withMessageReaction }) ? reactionContentHeight:0), width: 28, height: 28)
             }
-            self.avatar.frame = CGRect(x: ScreenWidth-40, y: 0, width: 36.5, height: 36.5)
+            // Keep the same 12pt screen-edge margin as the receiver side avatar.
+            self.avatar.frame = CGRect(x: ScreenWidth-12-36.5, y: 0, width: 36.5, height: 36.5)
             self.nickName.frame = CGRect(x: Appearance.chat.contentStyle.contains(where: { $0 == .withAvatar }) ? self.avatar.frame.minX-limitBubbleWidth-12:ScreenWidth-limitBubbleWidth-12, y: 0, width: limitBubbleWidth, height: 16)
             self.messageDate.frame = CGRect(x: Appearance.chat.contentStyle.contains(where: { $0 == .withAvatar }) ? (self.avatar.frame.minX-12-120):(ScreenWidth-132), y: entity.height-16-entity.bottomAccessoryHeight, width: 120, height: 16)
             self.messageDate.textAlignment = .right
             self.nickName.textAlignment = .right
-            if Appearance.chat.contentStyle.contains(.withReply) {
-                self.replyContent.frame = CGRect(x: Appearance.chat.contentStyle.contains(where: { $0 == .withAvatar }) ? self.avatar.frame.minX-entity.replySize.width-12:ScreenWidth-12-entity.replySize.width, y: entity.showNickName() ? self.nickName.frame.maxY+2:0, width: entity.replySize.width, height: entity.replySize.height)
-            }
             self.bubbleWithArrow.towards = (entity.message.direction == .receive ? .left:.right)
             self.bubbleMultiCorners.towards = (entity.message.direction == .receive ? .left:.right)
+            // The bubble sits on top, the quoted message hangs below it.
+            let bubbleTop = entity.showNickName() ? self.nickName.frame.maxY+2:0
             if Appearance.chat.bubbleStyle == .withArrow {
-                self.bubbleWithArrow.frame = CGRect(x: Appearance.chat.contentStyle.contains(where: { $0 == .withAvatar }) ? self.avatar.frame.minX-entity.bubbleSize.width-8:ScreenWidth-entity.bubbleSize.width-8, y: entity.height - 16 - entity.bottomAccessoryHeight - (Appearance.chat.contentStyle.contains(where: { $0 == .withDateAndTime }) ? 16:2) - entity.bubbleSize.height - (Appearance.chat.contentStyle.contains(where: { $0 == .withMessageThread }) ? (self.topicView.isHidden ? 0:topicHeight):0) - (Appearance.chat.contentStyle.contains(where: { $0 == .withMessageReaction }) ? reactionContentHeight:0), width: entity.bubbleSize.width, height: entity.bubbleSize.height+message_bubble_space*2)
+                self.bubbleWithArrow.frame = CGRect(x: Appearance.chat.contentStyle.contains(where: { $0 == .withAvatar }) ? self.avatar.frame.minX-entity.bubbleSize.width-8:ScreenWidth-entity.bubbleSize.width-8, y: bubbleTop, width: entity.bubbleSize.width, height: entity.bubbleSize.height+message_bubble_space*2)
             } else {
-                self.bubbleMultiCorners.frame = CGRect(x: Appearance.chat.contentStyle.contains(where: { $0 == .withAvatar }) ? self.avatar.frame.minX-entity.bubbleSize.width-8:ScreenWidth-entity.bubbleSize.width-8, y: entity.height - 16 - entity.bottomAccessoryHeight - (Appearance.chat.contentStyle.contains(where: { $0 == .withDateAndTime }) ? 16:2) - entity.bubbleSize.height - (Appearance.chat.contentStyle.contains(where: { $0 == .withMessageThread }) ? (self.topicView.isHidden ? 0:topicHeight):0) - (Appearance.chat.contentStyle.contains(where: { $0 == .withMessageReaction }) ? reactionContentHeight:0), width: entity.bubbleSize.width, height: entity.bubbleSize.height+message_bubble_space*2)
+                self.bubbleMultiCorners.frame = CGRect(x: Appearance.chat.contentStyle.contains(where: { $0 == .withAvatar }) ? self.avatar.frame.minX-entity.bubbleSize.width-8:ScreenWidth-entity.bubbleSize.width-8, y: bubbleTop, width: entity.bubbleSize.width, height: entity.bubbleSize.height+message_bubble_space*2)
                 self.bubbleMultiCorners.towards = entity.message.direction == .send ? .right:.left
                 self.bubbleMultiCorners.updateBubbleCorner()
             }
+            if Appearance.chat.contentStyle.contains(.withReply) {
+                let bubbleView = Appearance.chat.bubbleStyle == .withArrow ? self.bubbleWithArrow:self.bubbleMultiCorners
+                // Align the quote's trailing edge with the bubble body (the withArrow style reserves a 5pt arrow strip on the trailing side).
+                let bodyInset: CGFloat = Appearance.chat.bubbleStyle == .withArrow ? 5:0
+                self.replyContent.frame = CGRect(x: bubbleView.frame.maxX-bodyInset-entity.replySize.width, y: bubbleView.frame.maxY+2, width: entity.replySize.width, height: entity.replySize.height)
+            }
 
-            self.status.frame = CGRect(x: Appearance.chat.contentStyle.contains(where: { $0 == .withAvatar }) ? self.avatar.frame.minX-entity.bubbleSize.width-12-20-4:ScreenWidth-entity.bubbleSize.width-12-20-4, y: entity.height - 8 - entity.bottomAccessoryHeight - (Appearance.chat.contentStyle.contains(where: { $0 == .withDateAndTime }) ? 16:2) - 22 - (Appearance.chat.contentStyle.contains(where: { $0 == .withMessageReaction }) ? reactionContentHeight:0) - (Appearance.chat.contentStyle.contains(where: { $0 == .withMessageThread }) ? (self.topicView.isHidden ? 0:topicHeight):0), width: 20, height: 20)
+            // The status icon belongs to the original message: anchor it to the bubble bottom (6pt above the edge), not to the cell bottom, so it stays beside the bubble even when a quote hangs below it.
+            let statusBubble = Appearance.chat.bubbleStyle == .withArrow ? self.bubbleWithArrow:self.bubbleMultiCorners
+            self.status.frame = CGRect(x: Appearance.chat.contentStyle.contains(where: { $0 == .withAvatar }) ? self.avatar.frame.minX-entity.bubbleSize.width-12-20-4:ScreenWidth-entity.bubbleSize.width-12-20-4, y: statusBubble.frame.maxY-28, width: 20, height: 20)
             self.replyContent.cornerRadius(Appearance.chat.imageMessageCorner)
             if Appearance.chat.contentStyle.contains(.withMessageThread) {
-                self.topicView.frame = CGRect(x: Appearance.chat.contentStyle.contains(where: { $0 == .withAvatar }) ? (self.avatar.frame.minX-limitBubbleWidth):(ScreenWidth-limitBubbleWidth-12), y: (Appearance.chat.bubbleStyle == .withArrow ? self.bubbleWithArrow.frame.maxY:self.bubbleMultiCorners.frame.maxY)+2, width: limitImageWidth, height: topicHeight)
+                // `replyContent.isHidden` may still hold the reused cell's previous value here (refresh sets it after updateAxis), so derive visibility from the entity.
+                let anchorView: UIView = (entity.replySize.height > 0) ? self.replyContent:(Appearance.chat.bubbleStyle == .withArrow ? self.bubbleWithArrow:self.bubbleMultiCorners)
+                self.topicView.frame = CGRect(x: Appearance.chat.contentStyle.contains(where: { $0 == .withAvatar }) ? (self.avatar.frame.minX-limitBubbleWidth):(ScreenWidth-limitBubbleWidth-12), y: anchorView.frame.maxY+2, width: limitImageWidth, height: topicHeight)
             }
             if Appearance.chat.contentStyle.contains(.withMessageReaction) {
                 self.reactionView.frame = CGRect(x: (Appearance.chat.bubbleStyle == .withArrow ? self.bubbleWithArrow.frame.maxX:self.bubbleMultiCorners.frame.maxX)-reactionWidth-30, y: entity.height-entity.bottomAccessoryHeight-(Appearance.chat.contentStyle.contains(.withDateAndTime) ? 24:2)-(Appearance.chat.contentStyle.contains(.withMessageReaction) ? reactionContentHeight:2), width: reactionWidth+30, height: reactionContentHeight)
@@ -487,7 +504,7 @@ let message_bubble_space = CGFloat(1)
         self.groupReadReceipt.layer.borderColor = color.cgColor
         let width = max(14, min(38, self.groupReadReceipt.intrinsicContentSize.width + 5))
         let bubbleFrame = Appearance.chat.bubbleStyle == .withArrow ? self.bubbleWithArrow.frame : self.bubbleMultiCorners.frame
-        // Keep the visible marker 4 pt above the bubble bottom, independent of accessories below it.
+        // Keep the visible marker 4 pt above the bubble bottom, in line with the status icon.
         let markerCenterY = bubbleFrame.maxY - 4 - 7
         self.groupReadReceiptButton.frame = CGRect(x: self.status.frame.midX - 22, y: markerCenterY - 22, width: 44, height: 44)
         self.groupReadReceipt.frame = CGRect(x: (44 - width) / 2, y: 15, width: width, height: 14)

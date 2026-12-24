@@ -68,6 +68,14 @@ import UIKit
             self.transcription.frame = CGRect(x: 12, y: 8, width: textSize.width, height: textSize.height)
             self.transcriptionContainer.frame = CGRect(x: cardX, y: frame.maxY+8, width: cardWidth, height: cardHeight)
             self.transcriptionContainer.isHidden = false
+            // The quote hangs below the bubble now, move it under the transcription card to avoid overlap.
+            if entity.replySize.height > 0 {
+                self.replyContent.frame = CGRect(x: self.replyContent.frame.minX, y: self.transcriptionContainer.frame.maxY+2, width: self.replyContent.frame.width, height: self.replyContent.frame.height)
+            }
+            // The status icon is anchored to the bubble bottom, move it under the transcription card as well.
+            if !self.status.isHidden {
+                self.status.frame = CGRect(x: self.status.frame.minX, y: self.transcriptionContainer.frame.maxY+2, width: self.status.frame.width, height: self.status.frame.height)
+            }
         } else {
             self.transcriptionContainer.isHidden = true
         }
